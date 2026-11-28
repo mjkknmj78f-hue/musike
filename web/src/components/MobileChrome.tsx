@@ -1,4 +1,4 @@
-import { BooksIcon, HouseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { BooksIcon, HouseIcon, MagnifyingGlassIcon, MicrophoneIcon } from "@phosphor-icons/react";
 import { NavLink, useNavigate } from "react-router";
 import { cn } from "../lib/format";
 import { useT } from "../i18n";
@@ -11,6 +11,7 @@ const tabs = [
   { to: paths.home, key: "home", Icon: HouseIcon, end: true },
   { to: paths.search, key: "search", Icon: MagnifyingGlassIcon, end: false },
   { to: paths.library, key: "library", Icon: BooksIcon, end: false },
+  { to: paths.listen, key: "listen", Icon: MicrophoneIcon, end: false },
 ] as const;
 
 export function TabBar() {
@@ -20,7 +21,7 @@ export function TabBar() {
       aria-label={t.nav.main}
       className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/85 backdrop-blur-xl"
     >
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-3">
+      <ul className="mx-auto grid h-16 max-w-md grid-cols-4">
         {tabs.map(({ to, key, Icon, end }) => (
           <li key={to}>
             <NavLink

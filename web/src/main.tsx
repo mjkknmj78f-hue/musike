@@ -10,12 +10,15 @@ import "./styles.css";
 import "./tv/tv.css";
 import { installTvMode } from "./tv/tvMode";
 import { installProfileHeader } from "./lib/profiles";
+import { installProgressSaver } from "./lib/spoken";
 
 // The desktop app ships its files locally; a service worker would only risk serving an old version after updates.
 if (!desktop) registerSW({ immediate: true });
 
 // Every API call says which listener profile it is for (set before the app makes any).
 installProfileHeader();
+// Podcasts and audiobooks remember where they were left.
+installProgressSaver();
 
 // Android TV: spatial D-pad navigation + 10-foot styling (no-op elsewhere).
 installTvMode();

@@ -16,6 +16,8 @@ import { downloadHd, pruneCache, resolveStreams } from "./ytdlp.js";
 import { clearFinished, enqueue, listJobs, loadSavedIndex, savedFile, saveEnabled, type AlbumInfo } from "./save.js";
 import { ensureDaylist, recordPlay, startDaylistTimer } from "./daylist.js";
 import { ensureMixes } from "./mixes.js";
+import * as podcasts from "./podcasts.js";
+import { bookTracks, booksEnabled, coverOf, getBook, listBooks, mimeOf } from "./books.js";
 import { createProfile, currentProfile, listProfiles, profileFor, runAs, updateProfile, type Profile } from "./profiles.js";
 
 function videoId(params: unknown): string {
@@ -161,6 +163,61 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
   });
 
   // Library
+
+  // Podcasts and audiobooks (podcasts.ts, books.ts)
+
+  app.get("/api/spoken", async () => ({ books: booksEnabled() }));
+  app.get("/api/podcasts/search", async (req) => ({ shows: await podcasts.searchPodcasts(query((req.query as { q?: string }).q)) }));
+  app.get("/api/podcasts", async () => {
+    podcasts.refreshSubs().catch(() => {});
+    return { shows: await podcasts.listSubs() };
+  });
+  app.post("/api/podcasts", async (req) => {
+    const { feedUrl } = (req.body ?? {}) as { feedUrl?: unknown };
+    if (typeof feedUrl !== "string") throw new HttpError(400, "feedUrl is required");
+    return podcasts.subscribe(feedUrl);
+  });
+  app.delete("/api/podcasts/:sid", async (req) => {
+    await podcasts.unsubscribe((req.params as { sid: string }).sid);
+    return { ok: true };
+  });
+  /** A show and its episodes, by subscription id or (for one not subscribed yet) by feed address. */
+  app.get("/api/podcasts/show", async (req) => {
+    const q = req.query as { id?: string; url?: string; fresh?: string };
+    const url = q.id ? await podcasts.subFeedUrl(q.id) : q.url;
+    if (!url) throw new HttpError(404, "Podcast not found.");
+    const feed = await podcasts.readFeed(url, q.fresh === "1");
+    const subscribed = !!(await podcasts.subFeedUrl(feed.show.id));
+    return { ...feed, subscribed };
+  });
+
+  app.get("/api/progress", async () => ({ progress: await podcasts.getProgress() }));
+  app.put("/api/progress/:key", async (req) =>
+    podcasts.setProgress((req.params as { key: string }).key, (req.body ?? {}) as { pos: number; dur: number; done?: boolean }),
+  );
+
+  app.get("/api/books", async (req) => {
+    const list = await listBooks((req.query as { fresh?: string }).fresh === "1");
+    return {
+      books: list.map(({ files, chapters, coverFile: _, description: __, ...b }) => ({ ...b, parts: files.length, cover: `/api/books/${b.id}/cover` })),
+    };
+  });
+  app.get("/api/books/:bid", async (req) => {
+    const b = await getBook((req.params as { bid: string }).bid);
+    const { files: _, coverFile: __, ...rest } = b;
+    return { book: { ...rest, cover: `/api/books/${b.id}/cover` }, tracks: bookTracks(b) };
+  });
+  app.get("/api/books/:bid/cover", async (req, reply) => {
+    const file = await coverOf(await getBook((req.params as { bid: string }).bid));
+    if (!file) throw new HttpError(404, "No cover.");
+    return serveFile(req, reply, file, file.endsWith(".png") ? "image/png" : "image/jpeg");
+  });
+  app.get("/api/books/:bid/file/:n", async (req, reply) => {
+    const { bid, n } = req.params as { bid: string; n: string };
+    const f = (await getBook(bid)).files[Number(n)];
+    if (!f) throw new HttpError(404, "Audiobook file not found.");
+    return serveFile(req, reply, f.path, mimeOf(f.path));
+  });
 
   // Listener profiles
 

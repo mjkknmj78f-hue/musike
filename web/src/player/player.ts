@@ -59,7 +59,15 @@ interface PlayerState {
   setPreferVideo: (on: boolean) => void;
   setQuality: (q: Quality) => void;
   setAutoRadio: (on: boolean) => void;
+  /** Podcasts and audiobooks: playback speed (music always plays at 1×). */
+  rate: number;
+  setRate: (r: number) => void;
+  /** Plays `tracks` from `index`, starting `startAt` seconds in (resuming an episode or a chapter). */
+  playAt: (tracks: Track[], index: number, startAt: number) => void;
 }
+
+/** Podcast episodes and audiobooks: spoken word, with its own controls (speed, skip 15/30 s) and saved position. */
+export const isSpoken = (t: Track | null | undefined) => !!t?.src;
 
 // Media elements live outside React so playback survives any re-render or route change.
 // On iOS this is the native player behind the same API (see lib/audio.ts).
@@ -135,8 +143,17 @@ function lookupClip(track: Track): Promise<string | null> {
 const needsClipLookup = (track: Track, preferVideo: boolean) =>
   preferVideo && track.kind === "song" && !clipFor.has(track.id);
 
+function readRate(): number {
+  try {
+    return Number(localStorage.getItem("musike:rate")) || 1;
+  } catch {
+    return 1;
+  }
+}
+
 export const usePlayer = create<PlayerState>((set, get) => {
   const kindFor = (track: Track): Kind =>
+    track.src ? "audio" :
     capabilities.video && get().preferVideo && (track.kind === "video" || !!clipFor.get(track.id)) ? "video" : "audio";
   /** The YouTube id to stream: the song itself, or its music video in Video mode. */
   const mediaIdFor = (track: Track, kind: Kind) =>
@@ -144,6 +161,18 @@ export const usePlayer = create<PlayerState>((set, get) => {
   const noteFor = (track: Track) =>
     get().preferVideo && track.kind === "song" && clipFor.get(track.id) === null ? ("noClip" as const) : null;
   const activeMedia = (): HTMLMediaElement | null => (loaded ? mediaFor(loaded.kind) : null);
+
+  /** Spoken word plays at the chosen speed (pitch kept); music at normal speed. */
+  function applyRate(media: HTMLMediaElement, track: Track | undefined) {
+    const r = track?.src ? get().rate : 1;
+    try {
+      media.defaultPlaybackRate = r;
+      media.playbackRate = r;
+      media.preservesPitch = true;
+    } catch {
+      /* the iOS bridge doesn't do speed */
+    }
+  }
 
   function play(media: HTMLMediaElement) {
     media.play().catch((err: DOMException) => {
@@ -203,10 +232,11 @@ export const usePlayer = create<PlayerState>((set, get) => {
     media.muted = s.muted;
     const start = (src: string) => {
       media.src = src;
+      applyRate(media, track);
       if (autoplay) play(media);
     };
     // The server's proxy URL is known right away; on Android the stream is first resolved on the phone.
-    const source = streamSource(mediaIdFor(track, kind), kind, s.quality);
+    const source = track.src ?? streamSource(mediaIdFor(track, kind), kind, s.quality);
     if (typeof source === "string") start(source);
     else {
       const mine = token;
@@ -222,6 +252,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     const s = get();
     const last = s.queue[s.index];
     if (!last) return;
+    if (last.src) return set({ status: "paused" });
     set({ status: "loading", statusText: "fetchingRadio" });
     try {
       const known = new Set(get().queue.map((t) => t.id));
@@ -243,6 +274,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
     const track = s.queue[s.index];
     if (!track || recordedToken === token) return;
     recordedToken = token;
+    // Episodes and audiobooks keep their own place (lib/spoken.ts), not the music history.
+    if (track.src) return;
     useLibrary.getState().recordPlay(track);
     // Warm up the next track (and, in Video mode, find and resolve its clip) so it starts quickly.
     const upcoming = s.queue[s.index + 1];
@@ -322,6 +355,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     });
     media.addEventListener("playing", () => {
       if (!isActive()) return;
+      applyRate(media, get().queue[get().index]);
       set({ status: "playing", statusText: null });
       onStarted();
       syncPlaybackState();
@@ -383,6 +417,24 @@ export const usePlayer = create<PlayerState>((set, get) => {
     preferVideo: capabilities.video && (saved.preferVideo ?? false),
     quality: saved.quality ?? "sd",
     autoRadio: saved.autoRadio ?? true,
+    rate: readRate(),
+
+    setRate: (r) => {
+      try {
+        localStorage.setItem("musike:rate", String(r));
+      } catch {
+        /* private mode */
+      }
+      set({ rate: r });
+      const media = activeMedia();
+      if (media) applyRate(media, get().queue[get().index]);
+    },
+
+    playAt: (tracks, index, startAt) => {
+      if (!tracks[index]) return;
+      set({ queue: tracks.slice(), original: null });
+      load(index, { startAt });
+    },
 
     playList: (tracks, start = 0) => {
       if (!tracks.length) return;

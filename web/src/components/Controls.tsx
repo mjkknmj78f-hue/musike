@@ -1,4 +1,6 @@
 import {
+  ClockClockwiseIcon,
+  ClockCounterClockwiseIcon,
   HeartIcon,
   MusicNotesIcon,
   PauseIcon,
@@ -19,7 +21,8 @@ import { useT } from "../i18n";
 import { capabilities } from "../lib/api";
 import { cn, formatTime } from "../lib/format";
 import type { Track } from "../lib/types";
-import { usePlayer } from "../player/player";
+import { isSpoken, selectCurrent, usePlayer } from "../player/player";
+import { SPEEDS } from "../lib/spoken";
 import { useLibrary } from "../stores/library";
 import { IconButton, PlayDisc } from "./IconButton";
 import { Slider } from "./Slider";
@@ -48,6 +51,8 @@ export function Transport({ big = false }: { big?: boolean }) {
     })),
   );
   const hasTrack = p.hasQueue;
+  const spoken = usePlayer((s) => isSpoken(selectCurrent(s)));
+  if (spoken) return <SpokenTransport big={big} />;
   const RepeatGlyph = p.repeat === "one" ? RepeatOnceIcon : RepeatIcon;
   const repeatLabel = { off: t.player.repeatOff, all: t.player.repeatAll, one: t.player.repeatOne }[p.repeat];
   const iconSize = big ? 26 : 19;
@@ -142,10 +147,60 @@ export function Volume({ className }: { className?: string }) {
   );
 }
 
+/** Podcasts and audiobooks: speed, back 15 s, play, forward 30 s, next. */
+function SpokenTransport({ big }: { big: boolean }) {
+  const t = useT();
+  const toggle = usePlayer((s) => s.toggle);
+  const seek = usePlayer((s) => s.seek);
+  const next = usePlayer((s) => s.next);
+  const hasNext = usePlayer((s) => s.index < s.queue.length - 1);
+  const rate = usePlayer((s) => s.rate);
+  const setRate = usePlayer((s) => s.setRate);
+  const skip = (d: number) => seek(usePlayer.getState().position + d);
+  const icon = big ? 28 : 21;
+  return (
+    <div className={cn("flex items-center", big ? "justify-between" : "gap-2")}>
+      <button
+        type="button"
+        aria-label={t.spoken.speed(rate)}
+        title={t.spoken.speed(rate)}
+        onClick={() => setRate(SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length] ?? 1)}
+        className={cn(
+          "grid place-items-center rounded-full font-mono font-semibold tabular-nums hover:bg-surface-3",
+          big ? "size-12 text-sm" : "size-9 text-xs",
+          rate !== 1 ? "text-accent-text" : "text-fg-2",
+        )}
+      >
+        {rate}×
+      </button>
+      <IconButton label={t.spoken.back15} size={big ? "lg" : "md"} onClick={() => skip(-15)} className="text-fg">
+        <span className="relative grid place-items-center">
+          <ClockCounterClockwiseIcon size={icon} />
+          <span className="absolute -bottom-2 text-[9px] font-bold">15</span>
+        </span>
+      </IconButton>
+      <PlayDisc label={t.common.play} px={big ? 72 : 40} onClick={toggle}>
+        <PlayPauseIcon size={big ? 30 : 20} />
+      </PlayDisc>
+      <IconButton label={t.spoken.forward30} size={big ? "lg" : "md"} onClick={() => skip(30)} className="text-fg">
+        <span className="relative grid place-items-center">
+          <ClockClockwiseIcon size={icon} />
+          <span className="absolute -bottom-2 text-[9px] font-bold">30</span>
+        </span>
+      </IconButton>
+      <IconButton label={t.player.next} size={big ? "lg" : "sm"} onClick={next} disabled={!hasNext}>
+        <SkipForwardIcon size={big ? 22 : 17} weight="fill" />
+      </IconButton>
+    </div>
+  );
+}
+
 export function FavoriteButton({ track, size = "md" }: { track: Track | null; size?: "sm" | "md" | "lg" }) {
   const isFavorite = useLibrary((s) => !!track && s.favorites.some((t) => t.id === track.id));
   const toggle = useLibrary((s) => s.toggleFavorite);
   const t = useT();
+  // Favourites are for music; episodes and audiobooks keep their place instead.
+  if (isSpoken(track)) return null;
   return (
     <IconButton
       label={isFavorite ? t.common.removeFromFavorites : t.common.addToFavorites}
@@ -166,6 +221,7 @@ export function ModeSwitch({ className }: { className?: string }) {
   const setPreferVideo = usePlayer((s) => s.setPreferVideo);
   const quality = usePlayer((s) => s.quality);
   const setQuality = usePlayer((s) => s.setQuality);
+  const spokenNow = usePlayer((s) => isSpoken(selectCurrent(s)));
   const showingVideo = usePlayer((s) => s.mediaKind === "video");
   // The Android app plays audio only for now.
   if (!capabilities.video) return null;
@@ -176,6 +232,8 @@ export function ModeSwitch({ className }: { className?: string }) {
       on ? "bg-surface-4 text-fg shadow-[inset_0_1px_0_var(--highlight)]" : "text-fg-2 hover:text-fg",
     );
 
+  // Episodes and audiobooks are audio only.
+  if (spokenNow) return null;
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <div role="radiogroup" aria-label={t.player.mode} className="flex rounded-full bg-surface-1 p-1 ring-1 ring-line">

@@ -10,6 +10,10 @@ export const paths = {
   favorites: "/favorites",
   history: "/history",
   playlist: (id: string) => `/playlist/${id}`,
+  listen: "/listen",
+  podcast: (id: string) => `/listen/podcast/${id}`,
+  podcastFeed: (url: string) => `/listen/podcast?url=${encodeURIComponent(url)}`,
+  book: (id: string) => `/listen/book/${id}`,
 };
 
 /** Hash that opens the full-screen Now Playing sheet on phones (so Back closes it). */

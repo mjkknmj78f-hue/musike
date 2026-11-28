@@ -35,6 +35,8 @@ export const config = {
     user: process.env.NAVIDROME_USER ?? "",
     pass: process.env.NAVIDROME_PASS ?? "",
   },
+  /** Audiobooks folder (e.g. on the NAS): one folder per book, or single .m4b files. Unset hides audiobooks. */
+  booksDir: process.env.MUSIKE_BOOKS_DIR || null,
   /** HTTP for youtubei.js; the platform's own fetch here (the Android app passes its native one). */
   fetch: undefined as typeof fetch | undefined,
 };

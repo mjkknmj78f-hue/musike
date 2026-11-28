@@ -6,7 +6,11 @@ export interface Track {
   duration: number;
   thumb: string;
   art: string;
-  kind: "song" | "video";
+  kind: "song" | "video" | "episode" | "book";
+  /** Podcast episodes and audiobooks: where the audio is (they aren't on YouTube). */
+  src?: string;
+  /** Podcast episodes and audiobooks: the key their listening position is saved under. */
+  progressKey?: string;
 }
 
 export interface Playlist {
