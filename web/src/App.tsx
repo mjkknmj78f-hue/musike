@@ -9,6 +9,7 @@ import { TitleBar } from "./components/TitleBar";
 import { desktop } from "./lib/desktop";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { ProfilePicker } from "./components/Profiles";
+import { ServerCheck } from "./components/ServerCheck";
 import { useProfiles } from "./lib/profiles";
 import { Toasts } from "./components/Toasts";
 import { TrackMenu } from "./components/TrackMenu";
@@ -167,6 +168,7 @@ export default function App() {
       <SettingsDialog />
       <Toasts />
       <ProfilePicker />
+      <ServerCheck />
     </div>
   );
 }

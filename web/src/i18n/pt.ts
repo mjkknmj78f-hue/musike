@@ -428,6 +428,15 @@ export const pt: Messages = {
     count: (n) => `${n} músicas para agora · muda ao longo do dia`,
     refresh: "Nova mistura",
   },
+  server: {
+    downTitle: "Não foi possível acessar o servidor de casa",
+    downBody:
+      "O Musike roda no servidor de casa, e ele não está respondendo. Se estiver fora de casa, confira se o Tailscale está ligado. Em casa, o servidor, o NAS ou a internet podem estar fora do ar. Esta página continua tentando e abre o Musike quando ele voltar.",
+    retry: "Tentar de novo",
+    loginTitle: "Entre de novo",
+    loginBody: "Seu login de casa expirou. Entre de novo para continuar ouvindo.",
+    login: "Entrar",
+  },
   mixes: {
     title: "Feito para você",
     because: "Porque você ouve",

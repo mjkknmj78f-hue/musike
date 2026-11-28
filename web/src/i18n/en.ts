@@ -434,6 +434,15 @@ export const en = {
     count: (n: number) => `${n} songs for right now · changes through the day`,
     refresh: "New mix",
   },
+  server: {
+    downTitle: "Can't reach your home server",
+    downBody:
+      "Musike runs on the home server, and it isn't answering. If you're away from home, check Tailscale is on. If you're at home, the server, the NAS or the internet may be down. This page keeps trying and opens Musike when it's back.",
+    retry: "Try again",
+    loginTitle: "Log in again",
+    loginBody: "Your home login has expired. Log in again to keep listening.",
+    login: "Log in",
+  },
   mixes: {
     title: "Made for you",
     because: "Because you listen to",
