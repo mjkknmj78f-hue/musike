@@ -14,6 +14,7 @@ export const paths = {
   podcast: (id: string) => `/listen/podcast/${id}`,
   podcastFeed: (url: string) => `/listen/podcast?url=${encodeURIComponent(url)}`,
   book: (id: string) => `/listen/book/${id}`,
+  freeBook: (id: string) => `/listen/free/${id}`,
 };
 
 /** Hash that opens the full-screen Now Playing sheet on phones (so Back closes it). */

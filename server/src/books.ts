@@ -121,7 +121,7 @@ async function makeBook(dir: string, audio: string[], images: string[]): Promise
     author: t.album_artist || t.artist || path.basename(path.dirname(dir)) || "",
     narrator: t.composer || t.narrator || "",
     year: (t.date || t.year || "").slice(0, 4),
-    description: (t.description || t.comment || t.synopsis || "").slice(0, 4000),
+    description: (t.description || t.synopsis || (await readFile(path.join(dir, "description.txt"), "utf8").catch(() => "")) || t.comment || "").slice(0, 4000),
     duration: files.reduce((s, f) => s + f.duration, 0),
     files,
     chapters,

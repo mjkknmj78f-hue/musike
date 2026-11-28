@@ -18,6 +18,7 @@ import { ensureDaylist, recordPlay, startDaylistTimer } from "./daylist.js";
 import { ensureMixes } from "./mixes.js";
 import * as podcasts from "./podcasts.js";
 import { bookTracks, booksEnabled, coverOf, getBook, listBooks, mimeOf } from "./books.js";
+import { addFree, freeDetail, freeState, searchFree } from "./librivox.js";
 import { createProfile, currentProfile, listProfiles, profileFor, runAs, updateProfile, type Profile } from "./profiles.js";
 
 function videoId(params: unknown): string {
@@ -195,6 +196,15 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
   app.put("/api/progress/:key", async (req) =>
     podcasts.setProgress((req.params as { key: string }).key, (req.body ?? {}) as { pos: number; dur: number; done?: boolean }),
   );
+
+  // Free public-domain audiobooks (librivox.ts)
+  app.get("/api/freebooks/search", async (req) => ({ books: await searchFree(query((req.query as { q?: string }).q)) }));
+  app.get("/api/freebooks/:fid", async (req) => {
+    const id = (req.params as { fid: string }).fid;
+    return { book: await freeDetail(id), state: await freeState(id) };
+  });
+  app.get("/api/freebooks/:fid/state", async (req) => ({ state: await freeState((req.params as { fid: string }).fid) }));
+  app.post("/api/freebooks/:fid", async (req) => ({ state: addFree((req.params as { fid: string }).fid) }));
 
   app.get("/api/books", async (req) => {
     const list = await listBooks((req.query as { fresh?: string }).fresh === "1");

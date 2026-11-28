@@ -6,7 +6,7 @@ import { EmptyState, PageHeader, Section } from "../components/Page";
 import { useT } from "../i18n";
 import { cn } from "../lib/format";
 import { paths } from "../lib/routes";
-import { formatLong, spokenApi, useProgress, type BookCard, type Show } from "../lib/spoken";
+import { formatLong, spokenApi, useProgress, type BookCard, type FreeBook, type Show } from "../lib/spoken";
 import type { Track } from "../lib/types";
 import { usePlayer } from "../player/player";
 import { toast } from "../stores/ui";
@@ -152,7 +152,74 @@ function Podcasts() {
   );
 }
 
+function SearchBox({ placeholder, busy, onSearch }: { placeholder: string; busy: boolean; onSearch: (q: string) => void }) {
+  const [q, setQ] = useState("");
+  return (
+    <form
+      className="px-4 md:px-6"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSearch(q.trim());
+      }}
+    >
+      <label className="flex h-12 max-w-xl items-center gap-3 rounded-full bg-surface-2 px-4 ring-1 ring-line focus-within:ring-2 focus-within:ring-accent">
+        <MagnifyingGlassIcon size={20} className={cn("shrink-0 text-fg-3", busy && "animate-pulse")} />
+        <input
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            if (!e.target.value) onSearch("");
+          }}
+          placeholder={placeholder}
+          enterKeyHint="search"
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg-3"
+        />
+      </label>
+    </form>
+  );
+}
+
+function FreeResults({ books }: { books: FreeBook[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 px-4 sm:grid-cols-3 md:px-6 lg:grid-cols-4 2xl:grid-cols-6">
+      {books.map((b) => (
+        <Link key={b.id} to={paths.freeBook(b.id)} className="group min-w-0">
+          <Artwork src={b.cover} className="aspect-square w-full rounded-[14px] ring-1 ring-line transition-transform group-active:scale-[0.98]" />
+          <span className="mt-2 line-clamp-2 text-sm leading-snug font-semibold">{b.title}</span>
+          <span className="block truncate text-xs text-fg-3">
+            {b.author}
+            {b.runtime && <> · {b.runtime.replace(/^0?(\d+):(\d\d):\d\d$/, "$1 h $2 min")}</>}
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 function Books() {
+  const t = useT();
+  const [results, setResults] = useState<FreeBook[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const search = async (q: string) => {
+    if (!q) return setResults(null);
+    setBusy(true);
+    try {
+      setResults((await spokenApi.freeSearch(q)).books);
+    } catch (e) {
+      toast(t.spoken.loadFailed((e as Error).message), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-8">
+      <SearchBox placeholder={t.spoken.freeSearch} busy={busy} onSearch={(q) => void search(q)} />
+      {results ? <FreeResults books={results} /> : <MyBooks />}
+    </div>
+  );
+}
+
+function MyBooks() {
   const t = useT();
   const progress = useProgress((s) => s.progress);
   const [books, setBooks] = useState<BookCard[] | null>(null);

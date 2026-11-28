@@ -55,7 +55,30 @@ export async function call<T>(path: string, method = "GET", body?: unknown): Pro
   return data as T;
 }
 
+export interface FreeBook {
+  id: string;
+  title: string;
+  author: string;
+  runtime: string;
+  cover: string;
+}
+
+export interface FreeState {
+  status: "queued" | "downloading" | "done" | "error";
+  done: number;
+  total: number;
+  error?: string;
+  bookId?: string;
+}
+
 export const spokenApi = {
+  freeSearch: (q: string) => call<{ books: FreeBook[] }>(`/api/freebooks/search?q=${encodeURIComponent(q)}`),
+  free: (id: string) =>
+    call<{ book: FreeBook & { description: string; chapters: { title: string; length: string }[] }; state: FreeState | null }>(
+      `/api/freebooks/${id}`,
+    ),
+  freeState: (id: string) => call<{ state: FreeState | null }>(`/api/freebooks/${id}/state`),
+  addFree: (id: string) => call<{ state: FreeState }>(`/api/freebooks/${id}`, "POST"),
   info: () => call<{ books: boolean }>("/api/spoken"),
   search: (q: string) => call<{ shows: Show[] }>(`/api/podcasts/search?q=${encodeURIComponent(q)}`),
   subs: () => call<{ shows: Show[] }>("/api/podcasts"),

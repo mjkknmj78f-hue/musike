@@ -36,6 +36,7 @@ import Search from "./views/Search";
 import Listen from "./views/Listen";
 import Podcast from "./views/Podcast";
 import Book from "./views/Book";
+import FreeBook from "./views/FreeBook";
 
 const SHEET_HASH = `#${NOW_PLAYING_HASH}`;
 
@@ -149,6 +150,7 @@ export default function App() {
               <Route path="/listen/podcast" element={<Podcast />} />
               <Route path="/listen/podcast/:id" element={<Podcast />} />
               <Route path="/listen/book/:id" element={<Book />} />
+              <Route path="/listen/free/:id" element={<FreeBook />} />
               <Route path="*" element={<Home />} />
             </Routes>
           )}
