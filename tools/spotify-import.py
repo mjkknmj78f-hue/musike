@@ -3,7 +3,7 @@
 Imports Exportify CSV playlists into Musike: matches every track on YouTube Music through Musike's own search,
 then creates one Musike playlist per CSV and adds liked.csv to Favorites.
 
-  python3 spotify-import.py match  <csv-dir> [--server http://localhost:4180]   # slow, resumable
+  python3 spotify-import.py match  <csv-dir> [--server http://localhost:4180] [--profile <id>]   # slow, resumable
   python3 spotify-import.py create <csv-dir> [--server ...]                       # playlists + favorites
   python3 spotify-import.py report <csv-dir>                                      # unmatched / doubtful
 
@@ -17,6 +17,10 @@ SERVER = "http://localhost:4180"
 if "--server" in sys.argv:
     SERVER = sys.argv[sys.argv.index("--server") + 1]
     args.remove(SERVER)
+# --profile <id>: whose library to fill (Musike profiles; default is the first profile).
+PROFILE = sys.argv[sys.argv.index("--profile") + 1] if "--profile" in sys.argv else None
+if PROFILE:
+    args.remove(PROFILE)
 cmd, d = args[0], args[1]
 MATCHES = os.path.join(d, "matches.json")
 SKIP = {"saved_albums.csv"}
@@ -41,6 +45,8 @@ def pretty(name):
 def api(path, body=None, method=None):
     req = urllib.request.Request(SERVER + path, method=method or ("POST" if body is not None else "GET"))
     req.add_header("x-musike-lang", "en")
+    if PROFILE:
+        req.add_header("x-musike-profile", PROFILE)
     data = None
     if body is not None:
         data = json.dumps(body).encode()
