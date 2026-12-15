@@ -19,6 +19,7 @@ import { ensureMixes } from "./mixes.js";
 import * as podcasts from "./podcasts.js";
 import { bookTracks, booksEnabled, coverOf, getBook, listBooks, mimeOf } from "./books.js";
 import { addFree, freeDetail, freeState, searchFree } from "./librivox.js";
+import { recognize } from "./shazam.js";
 import { createProfile, currentProfile, listProfiles, profileFor, runAs, updateProfile, type Profile } from "./profiles.js";
 
 function videoId(params: unknown): string {
@@ -68,6 +69,12 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
   });
 
   app.get("/api/health", async () => ({ ok: true }));
+
+  // Shazam: the body is the raw recording from the microphone (or an audio/video file).
+  app.addContentTypeParser(/^(audio|video)\/|^application\/octet-stream/, { parseAs: "buffer" }, (_req, body, done) => done(null, body));
+  // Browsers only allow the microphone on https pages: where to send people who opened Musike over plain http.
+  app.get("/api/shazam", async () => ({ secureUrl: process.env.MUSIKE_SECURE_URL ?? "" }));
+  app.post("/api/shazam", { bodyLimit: 20 * 1024 * 1024 }, async (req) => ({ hit: await recognize(req.body as Buffer) }));
 
   // System: yt-dlp status and one-click update
 

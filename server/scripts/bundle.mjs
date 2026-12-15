@@ -15,6 +15,8 @@ await build({
   target: "node22",
   // Some bundled CommonJS dependencies call require() for Node built-ins.
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+  // Reads its .wasm file from its own folder: copied next to server.mjs as node_modules/shazamio-core by the Dockerfile.
+  external: ["shazamio-core"],
   sourcemap: false,
   minify: false,
   logLevel: "warning",

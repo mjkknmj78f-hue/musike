@@ -123,7 +123,7 @@ if cmd == "match":
 
 elif cmd == "create":
     matches = load_matches()
-    existing = {p["name"] for p in api("/api/library")["playlists"]}
+    existing = {p["name"]: (p["id"], len(p["tracks"])) for p in api("/api/library")["playlists"]}
     for name, rows in sorted(playlists(), key=lambda x: x[0] != "liked.csv"):
         tracks, seen = [], set()
         for r in rows:
@@ -137,8 +137,15 @@ elif cmd == "create":
             print(f"Favorites: +{len(tracks)}")
             continue
         title = pretty(name)
+        if not tracks:
+            print(f"skip (no tracks): {title}")
+            continue
         if title in existing:
-            print(f"skip (exists): {title}")
+            # Re-exported playlist: add the songs it doesn't have yet (the server skips duplicates).
+            pid, before = existing[title]
+            for i in range(0, len(tracks), 500):
+                p = api(f"/api/playlists/{pid}/tracks", {"tracks": tracks[i : i + 500]})
+            print(f"{title}: +{len(p['tracks']) - before} (now {len(p['tracks'])})")
             continue
         p = api("/api/playlists", {"name": title, "tracks": tracks[:500]})
         for i in range(500, len(tracks), 500):

@@ -37,6 +37,7 @@ import Listen from "./views/Listen";
 import Podcast from "./views/Podcast";
 import Book from "./views/Book";
 import FreeBook from "./views/FreeBook";
+import Shazam from "./views/Shazam";
 
 const SHEET_HASH = `#${NOW_PLAYING_HASH}`;
 
@@ -151,6 +152,7 @@ export default function App() {
               <Route path="/listen/podcast/:id" element={<Podcast />} />
               <Route path="/listen/book/:id" element={<Book />} />
               <Route path="/listen/free/:id" element={<FreeBook />} />
+              <Route path={paths.shazam} element={<Shazam />} />
               <Route path="*" element={<Home />} />
             </Routes>
           )}

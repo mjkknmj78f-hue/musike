@@ -21,7 +21,8 @@ COPY mobile/package.json mobile/
 RUN pnpm install --frozen-lockfile --filter @musike/server --filter @musike/web
 COPY server server
 COPY web web
-RUN pnpm --filter @musike/web build && pnpm --filter @musike/server bundle
+RUN pnpm --filter @musike/web build && pnpm --filter @musike/server bundle \
+  && cp -rL server/node_modules/shazamio-core /src/shazamio-core
 
 # ---- Runtime: Node, FFmpeg, yt-dlp and Deno ----
 FROM node:${NODE_VERSION}-bookworm-slim
@@ -50,6 +51,7 @@ RUN set -eux; \
 WORKDIR /app
 COPY --from=build --chown=node:node /src/server/dist/server.mjs ./server.mjs
 COPY --from=build --chown=node:node /src/web/dist ./web
+COPY --from=build --chown=node:node /src/shazamio-core ./node_modules/shazamio-core
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

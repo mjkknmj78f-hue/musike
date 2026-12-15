@@ -6,6 +6,7 @@ import {
   HouseIcon,
   MagnifyingGlassIcon,
   MicrophoneIcon,
+  WaveformIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
@@ -26,6 +27,7 @@ const nav = [
   { to: paths.search, key: "search", Icon: MagnifyingGlassIcon, end: false },
   { to: paths.library, key: "library", Icon: BooksIcon, end: false },
   { to: paths.listen, key: "listen", Icon: MicrophoneIcon, end: false },
+  { to: paths.shazam, key: "shazam", Icon: WaveformIcon, end: false },
 ] as const;
 
 /** Settings entry. Shows a dot (and on the wide rail, an "Update" pill) when yt-dlp needs attention. */
